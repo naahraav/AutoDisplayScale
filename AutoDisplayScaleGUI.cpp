@@ -40,8 +40,8 @@ enum ControlId {
     IDC_CHK_STARTUP        = 107,
     IDC_CHK_CLOSE_TRAY     = 108,
     IDC_BTN_APPLY          = 109,
-    IDC_BTN_TRAY           = 110,
-    IDC_BTN_EXIT           = 111,
+    IDC_BTN_CANCEL         = 110,
+    IDC_BTN_SAVE_CLOSE     = 111,
 
     // Tray Menu IDs
     IDM_TRAY_OPEN          = 201,
@@ -347,6 +347,23 @@ void RefreshUI(HWND hwnd, bool reloadCombos = false) {
     SendDlgItemMessageW(hwnd, IDC_CHK_CLOSE_TRAY, BM_SETCHECK, g_config.closeToTray ? BST_CHECKED : BST_UNCHECKED, 0);
 }
 
+void ApplySettingsFromControls(HWND hwnd) {
+    HWND hComboNoMon   = GetDlgItem(hwnd, IDC_COMBO_NO_MON);
+    HWND hComboWithMon = GetDlgItem(hwnd, IDC_COMBO_WITH_MON);
+
+    g_config.scaleWithoutMonitor = GetSelectedComboValue(hComboNoMon, g_config.scaleWithoutMonitor);
+    g_config.scaleWithMonitor    = GetSelectedComboValue(hComboWithMon, g_config.scaleWithMonitor);
+    g_config.autoEnabled = (SendDlgItemMessageW(hwnd, IDC_CHK_ENABLE, BM_GETCHECK, 0, 0) == BST_CHECKED);
+    g_config.closeToTray = (SendDlgItemMessageW(hwnd, IDC_CHK_CLOSE_TRAY, BM_GETCHECK, 0, 0) == BST_CHECKED);
+
+    bool startupChecked = (SendDlgItemMessageW(hwnd, IDC_CHK_STARTUP, BM_GETCHECK, 0, 0) == BST_CHECKED);
+    SetStartupEnabled(startupChecked);
+
+    SaveConfig();
+    ApplyAutoScale(true);
+    RefreshUI(hwnd, false);
+}
+
 void AddTrayIcon(HWND hwnd) {
     if (g_trayAdded) return;
     g_nid.cbSize = sizeof(NOTIFYICONDATAW);
@@ -429,9 +446,9 @@ void CreateControls(HWND hwnd) {
     makeCtrl(L"BUTTON", L"Minimize to System Tray when closing (X)", BS_AUTOCHECKBOX | WS_TABSTOP, 28, 254, 350, 22, IDC_CHK_CLOSE_TRAY);
 
     // Action Buttons
-    makeCtrl(L"BUTTON", L"Apply && Save", BS_DEFPUSHBUTTON | WS_TABSTOP, 16, 300, 135, 32, IDC_BTN_APPLY);
-    makeCtrl(L"BUTTON", L"Minimize to Tray", BS_PUSHBUTTON | WS_TABSTOP, 160, 300, 135, 32, IDC_BTN_TRAY);
-    makeCtrl(L"BUTTON", L"Exit", BS_PUSHBUTTON | WS_TABSTOP, 304, 300, 90, 32, IDC_BTN_EXIT);
+    makeCtrl(L"BUTTON", L"Apply", BS_PUSHBUTTON | WS_TABSTOP, 16, 300, 115, 32, IDC_BTN_APPLY);
+    makeCtrl(L"BUTTON", L"Cancel", BS_PUSHBUTTON | WS_TABSTOP, 140, 300, 115, 32, IDC_BTN_CANCEL);
+    makeCtrl(L"BUTTON", L"Save && Close", BS_DEFPUSHBUTTON | WS_TABSTOP, 264, 300, 130, 32, IDC_BTN_SAVE_CLOSE);
 }
 
 // ==========================================
@@ -472,29 +489,21 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         case WM_COMMAND: {
             int id = LOWORD(wParam);
             switch (id) {
-                case IDC_BTN_APPLY: {
-                    HWND hComboNoMon   = GetDlgItem(hwnd, IDC_COMBO_NO_MON);
-                    HWND hComboWithMon = GetDlgItem(hwnd, IDC_COMBO_WITH_MON);
-
-                    g_config.scaleWithoutMonitor = GetSelectedComboValue(hComboNoMon, g_config.scaleWithoutMonitor);
-                    g_config.scaleWithMonitor    = GetSelectedComboValue(hComboWithMon, g_config.scaleWithMonitor);
-                    g_config.autoEnabled = (SendDlgItemMessageW(hwnd, IDC_CHK_ENABLE, BM_GETCHECK, 0, 0) == BST_CHECKED);
-                    g_config.closeToTray = (SendDlgItemMessageW(hwnd, IDC_CHK_CLOSE_TRAY, BM_GETCHECK, 0, 0) == BST_CHECKED);
-
-                    bool startupChecked = (SendDlgItemMessageW(hwnd, IDC_CHK_STARTUP, BM_GETCHECK, 0, 0) == BST_CHECKED);
-                    SetStartupEnabled(startupChecked);
-
-                    SaveConfig();
-                    ApplyAutoScale(true);
-                    RefreshUI(hwnd, false);
+                case IDC_BTN_APPLY:
+                    ApplySettingsFromControls(hwnd);
                     break;
-                }
 
-                case IDC_BTN_TRAY:
+                case IDC_BTN_CANCEL:
+                    LoadConfig();
+                    RefreshUI(hwnd, true);
+                    PostMessageW(hwnd, WM_CLOSE, 0, 0);
+                    break;
+
+                case IDC_BTN_SAVE_CLOSE:
+                    ApplySettingsFromControls(hwnd);
                     ShowWindow(hwnd, SW_HIDE);
                     break;
 
-                case IDC_BTN_EXIT:
                 case IDM_TRAY_EXIT:
                     DestroyWindow(hwnd);
                     break;

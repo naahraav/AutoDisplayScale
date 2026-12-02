@@ -29,17 +29,25 @@ No more signing out or manually adjusting display scaling every time you plug in
 
 ### Using MinGW-w64 / MSYS2 (`g++`)
 ```bash
-g++ AutoDisplayScaleGUI.cpp -o AutoDisplayScaleGUI.exe -O2 -mwindows -luser32 -lgdi32 -lshell32 -lcomctl32 -ladvapi32
-Using MSVC (Developer Command Prompt)
-Cmd
-cl /EHsc /O2 AutoDisplayScaleGUI.cpp
-Usage
+windres resource.rc -o resource.o
+g++ AutoDisplayScaleGUI.cpp resource.o -o AutoDisplayScaleGUI.exe -O2 -mwindows -luser32 -lgdi32 -lshell32 -lcomctl32 -ladvapi32
+```
+
+### Using MSVC (Developer Command Prompt)
+```cmd
+rc /fo resource.res resource.rc
+cl /EHsc /O2 AutoDisplayScaleGUI.cpp resource.res
+```
+
+## Usage
 Launch AutoDisplayScaleGUI.exe.
 Select Scale without monitor (Laptop only) (e.g., 150%).
 Select Scale with external monitor (e.g., 100% or 125%).
 (Optional) Check Run automatically in tray at Windows startup.
-Click Apply & Save — settings are saved in AutoDisplayScale.ini next to the executable.
-Click Minimize to Tray (or close with X) to let the app monitor display changes in the background.
+Click Apply to save settings in AutoDisplayScaleGUI.ini, apply the scale, and keep the window open.
+Click Cancel to discard unsaved changes and close the window.
+Click Save & Close to save settings, apply the scale, and minimize to the system tray.
+Close with X to let the app monitor display changes in the background when the tray option is checked.
 System Tray Controls
 Double-click the tray icon to reopen the settings window.
 Right-click the tray icon for quick actions (Open Settings, Apply Scale Now, Auto-Scale Enabled, Exit).
